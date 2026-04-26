@@ -20,19 +20,17 @@ export default function SubmissionsPage() {
   const router = useRouter();
   const [submissions, setSubmissions] = useState<SalesSubmission[]>([]);
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [shiftFilter, setShiftFilter] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
-  const fetchSubmissions = async (userId: string) => {
+  const fetchSubmissions = async () => {
     const supabase = createClient();
     setLoading(true);
     const { data, error } = await supabase
       .from('sales_submissions')
       .select('*')
-      .eq('user_id', userId)
       .order('date', { ascending: false });
 
     if (!error && data) {
@@ -42,19 +40,12 @@ export default function SubmissionsPage() {
   };
 
   useEffect(() => {
-    const supabase = createClient();
-
-    const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        router.push('/login');
-        return;
-      }
-      setUser(user);
-      fetchSubmissions(user.id);
-    };
-
-    getUser();
+    const storedUsername = sessionStorage.getItem('username');
+    if (!storedUsername) {
+      router.push('/login');
+      return;
+    }
+    fetchSubmissions();
   }, [router]);
 
   const handleDelete = async (id: string) => {
@@ -62,14 +53,14 @@ export default function SubmissionsPage() {
     const supabase = createClient();
 
     const { error } = await supabase.from('sales_submissions').delete().eq('id', id);
-    if (!error && user) {
-      fetchSubmissions(user.id);
+    if (!error) {
+      fetchSubmissions();
     }
   };
 
-  const handleSignOut = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+  const handleSignOut = () => {
+    sessionStorage.remove('userId');
+    sessionStorage.remove('username');
     router.push('/login');
   };
 

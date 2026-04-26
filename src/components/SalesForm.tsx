@@ -39,11 +39,7 @@ interface FormValues {
   register_collection: number;
 }
 
-interface SalesFormProps {
-  userId: string;
-}
-
-export function SalesForm({ userId }: SalesFormProps) {
+export function SalesForm() {
   const router = useRouter();
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
@@ -120,7 +116,6 @@ export function SalesForm({ userId }: SalesFormProps) {
 
     try {
       const { error } = await supabase.from('sales_submissions').insert({
-        user_id: userId,
         date: data.date,
         day: data.day,
         shift: data.shift,

@@ -12,7 +12,7 @@ import { LayoutDashboard, FileText, LogOut, Plus, TrendingUp, Calendar, DollarSi
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [user, setUser] = useState<{ id?: string; email?: string } | null>(null);
+  const [username, setUsername] = useState<string | null>(null);
   const [stats, setStats] = useState({
     today: 0,
     thisWeek: 0,
@@ -21,53 +21,42 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const storedUsername = sessionStorage.getItem('username');
+    if (!storedUsername) {
+      router.push('/login');
+      return;
+    }
+    setUsername(storedUsername);
+
     const supabase = createClient();
 
-    const getUser = async () => {
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      
-      if (userError) {
-        console.error('Auth error:', userError);
-        router.push('/login');
-        return;
-      }
-      
-      if (!user) {
-        router.push('/login');
-        return;
-      }
-      
-      setUser(user);
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
 
-      const startOfToday = new Date();
-      startOfToday.setHours(0, 0, 0, 0);
+    const startOfWeek = new Date(startOfToday);
+    startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
 
-      const startOfWeek = new Date(startOfToday);
-      startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
+    const startOfMonth = new Date(startOfToday.getFullYear(), startOfToday.getMonth(), 1);
 
-      const startOfMonth = new Date(startOfToday.getFullYear(), startOfToday.getMonth(), 1);
+    const todayStr = startOfToday.toISOString().split('T')[0];
+    const weekStr = startOfWeek.toISOString().split('T')[0];
+    const monthStr = startOfMonth.toISOString().split('T')[0];
 
-      const todayStr = startOfToday.toISOString().split('T')[0];
-      const weekStr = startOfWeek.toISOString().split('T')[0];
-      const monthStr = startOfMonth.toISOString().split('T')[0];
-
+    const fetchStats = async () => {
       try {
         const { count: todayCount } = await supabase
           .from('sales_submissions')
           .select('*', { count: 'exact', head: true })
-          .eq('user_id', user.id)
           .gte('date', todayStr);
 
         const { count: weekCount } = await supabase
           .from('sales_submissions')
           .select('*', { count: 'exact', head: true })
-          .eq('user_id', user.id)
           .gte('date', weekStr);
 
         const { count: monthCount } = await supabase
           .from('sales_submissions')
           .select('*', { count: 'exact', head: true })
-          .eq('user_id', user.id)
           .gte('date', monthStr);
 
         setStats({
@@ -78,16 +67,15 @@ export default function DashboardPage() {
       } catch (err) {
         console.error('Stats query error:', err);
       }
-      
       setLoading(false);
     };
 
-    getUser();
+    fetchStats();
   }, [router]);
 
-  const handleSignOut = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+  const handleSignOut = () => {
+    sessionStorage.remove('userId');
+    sessionStorage.remove('username');
     router.push('/login');
   };
 
@@ -109,7 +97,7 @@ export default function DashboardPage() {
               <span className="font-semibold text-lg text-gray-900">Sales Reporting</span>
             </div>
             <div className="flex items-center gap-4">
-              <span className="text-sm text-gray-600">{user?.email}</span>
+              <span className="text-sm text-gray-600">{username}</span>
               <Button variant="outline" size="sm" onClick={handleSignOut}>
                 <LogOut className="h-4 w-4 mr-2" />
                 Sign Out

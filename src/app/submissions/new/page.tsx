@@ -4,7 +4,6 @@ export const dynamic = 'force-dynamic';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
 import { SalesForm } from '@/components/SalesForm';
 import { TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,28 +12,20 @@ import { LogOut } from 'lucide-react';
 
 export default function NewSubmissionPage() {
   const router = useRouter();
-  const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const supabase = createClient();
-
-    const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        router.push('/login');
-        return;
-      }
-      setUserId(user.id);
-      setLoading(false);
-    };
-
-    getUser();
+    const storedUsername = sessionStorage.getItem('username');
+    if (!storedUsername) {
+      router.push('/login');
+      return;
+    }
+    setLoading(false);
   }, [router]);
 
-  const handleSignOut = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+  const handleSignOut = () => {
+    sessionStorage.remove('userId');
+    sessionStorage.remove('username');
     router.push('/login');
   };
 
@@ -66,7 +57,7 @@ export default function NewSubmissionPage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {userId && <SalesForm userId={userId} />}
+        <SalesForm />
       </main>
     </div>
   );
